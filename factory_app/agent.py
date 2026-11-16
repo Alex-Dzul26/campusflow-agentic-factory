@@ -1,11 +1,13 @@
-"""Starter ADK root: safe read-only planning only."""
+"""Unified Google ADK root entrypoint for the CampusFlow Agentic Software Factory."""
+
+from __future__ import annotations
 
 from google.adk.apps import App
 
-from .workflows import planning_pipeline
+from .workflows import factory_orchestrator
 
 # ADK expects the exported root agent to be named root_agent.
-root_agent = planning_pipeline
+root_agent = factory_orchestrator
 
-# Agents CLI serving/eval wrapper. Name matches agent_directory.
+# Agents CLI serving/eval wrapper. Name MUST match the factory_app directory.
 app = App(root_agent=root_agent, name="factory_app")
