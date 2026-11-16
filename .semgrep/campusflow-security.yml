@@ -1,0 +1,56 @@
+rules:
+  - id: no-subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: "Disallowed shell=True or os.system(); use fixed argv subprocess.run(..., shell=False)."
+    pattern-either:
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+      - pattern: subprocess.call(..., shell=True, ...)
+      - pattern: os.system(...)
+
+  - id: no-sql-string-format
+    languages: [python]
+    severity: ERROR
+    message: "Disallowed dynamic SQL formatting; use static SQL with '?' placeholders."
+    pattern-either:
+      - pattern: $CONN.execute(f"...", ...)
+      - pattern: $CONN.execute("..." % ..., ...)
+      - pattern: $CONN.execute("...".format(...), ...)
+      - pattern: $CONN.execute("..." + ..., ...)
+      - pattern: $CONN.execute(... + "...", ...)
+      - pattern: $CONN.executemany(f"...", ...)
+      - pattern: $CONN.executemany("..." + ..., ...)
+      - pattern: $CONN.executescript(f"...")
+
+  - id: no-sql-fstring-variable
+    languages: [python]
+    severity: ERROR
+    message: "Disallowed f-string SQL query construction; use parameterized '?' SQL."
+    pattern-regex: "f[\"']\\s*(?:SELECT|INSERT|UPDATE|DELETE)\\b"
+
+  - id: no-manual-csv-join
+    languages: [python]
+    severity: ERROR
+    message: "Disallowed manual CSV string join; use stdlib csv.writer with io.StringIO."
+    paths:
+      include:
+        - campusflow/
+    pattern-either:
+      - pattern: '",".join(...)'
+      - pattern: '", ".join(...)'
+
+  - id: no-campusflow-imports-factory
+    languages: [python]
+    severity: ERROR
+    message: "Architecture violation (NFR-01): campusflow/ must never import factory_app/."
+    paths:
+      include:
+        - campusflow/
+    pattern-regex: '^\s*(?:from|import)\s+factory_app\b'
+
+  - id: no-hardcoded-google-api-key
+    languages: [python]
+    severity: ERROR
+    message: "Hardcoded Google AI Studio API key detected; read secrets from untracked .env only."
+    pattern-regex: "AIza[0-9A-Za-z\\-_]{35}"
