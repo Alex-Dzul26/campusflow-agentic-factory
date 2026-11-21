@@ -206,24 +206,14 @@ agents:
 | **Human Reviewer (`HR`)** | Audits `08-review-report.md` and `09-security-report.md` at Gate 2, recording per-finding `ACCEPTED \| MODIFIED \| REJECTED \| DEFERRED` dispositions in `10-human-review-decisions.md`. | Cannot review a CR where they served as `Tech Lead` / run driver; must supply written justification to reject any `MUST FIX`. |
 | **Release Manager (`RM`)** | Audits `traceability.md`, `factory-run.json`, verification tree SHA, and `remaining_risks` at Gate 3 (`15-release-decision.json`), then performs the manual Git PR merge. | Cannot approve release if any required artifact (`01,03,07,08,09,14,traceability,factory-run`) is missing or `git_tree_sha` is stale. |
 
-### 5.2 Role Rotation Across `CR-001`..`CR-006` (2-Person & 3-Person Teams)
+### 5.2 Role Rotation Across `CR-001`..`CR-006` 
 
-#### 2-Person Team Rotation (`Member A` & `Member B`)
+#### 2-Person Team Rotation (`Josueh` & `Alex`)
 | Change Request | `Product Owner` (Gate 0 / Gate 1) | `Tech Lead` (Gate 1 + Run Driver) | `Human Reviewer` (Gate 2 Triage) | `Release Manager` (Gate 3 + PR Merge) |
 | :--- | :---: | :---: | :---: | :---: |
-| **`CR-001`** (Waitlist) | Member A | Member A | Member B | Member B |
-| **`CR-005`** (Ambiguous Priority) | Member B | Member B | Member A | Member A |
-| **`CR-002`** (Authorization) | Member A | Member B | Member A | Member B |
-| **`CR-003`** (Duplicate Bug) | Member B | Member A | Member B | Member A |
-| **`CR-004`** (CSV Export) | Member A | Member A | Member B | Member B |
-| **`CR-006`** (Live Defense CR) | Member B | Member B | Member A | Member A |
-
-#### 3-Person Team Rotation (`Member A`, `Member B`, `Member C`)
-| Change Request | `Product Owner` (Gate 0 / Gate 1) | `Tech Lead` (Gate 1 + Run Driver) | `Human Reviewer` (Gate 2 Triage) | `Release Manager` (Gate 3 + PR Merge) |
-| :--- | :---: | :---: | :---: | :---: |
-| **`CR-001`** (Waitlist) | Member A | Member A | Member B | Member C |
-| **`CR-005`** (Ambiguous Priority) | Member B | Member C | Member A | Member B |
-| **`CR-002`** (Authorization) | Member C | Member B | Member C | Member A |
-| **`CR-003`** (Duplicate Bug) | Member A | Member C | Member B | Member A |
-| **`CR-004`** (CSV Export) | Member B | Member A | Member C | Member B |
-| **`CR-006`** (Live Defense CR) | Member C | Member B | Member A | Member C |
+| **`CR-001`** (Waitlist) | Josueh | Josueh | Alex | Alex |
+| **`CR-005`** (Ambiguous Priority) | Alex | Alex | Josueh | Josueh |
+| **`CR-002`** (Authorization) | Josueh | Alex | Josueh | Alex |
+| **`CR-003`** (Duplicate Bug) | Alex | Josueh | Alex | Josueh |
+| **`CR-004`** (CSV Export) | Josueh | Josueh | Alex | Alex |
+| **`CR-006`** (Live Defense CR) | Alex | Alex | Josueh | Josueh |
