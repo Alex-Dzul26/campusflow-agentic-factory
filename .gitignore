@@ -6,8 +6,6 @@ __pycache__/
 .env
 .env.*
 !.env.example
-artifacts/
-runs/*
 !runs/README.md
 *.db
 .DS_Store

@@ -96,6 +96,10 @@ class QuotaExhaustedError(RuntimeError):
     """Raised or normalized when Gemini Free Tier returns HTTP 429 RESOURCE_EXHAUSTED."""
 
 
+class HighDemandError(RuntimeError):
+    """Raised or normalized when Gemini API returns HTTP 503 UNAVAILABLE / high demand."""
+
+
 @dataclass(frozen=True)
 class _TrustedCliConfig:
     change_id: str
@@ -137,14 +141,66 @@ def cli_execution_context(
         _CLI_CONTEXT.reset(token)
 
 
-def _is_quota_error(exc: BaseException) -> bool:
-    if isinstance(exc, QuotaExhaustedError):
-        return True
-    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
-    if code == 429:
-        return True
-    upper = str(exc).upper()
+def _iter_exception_chain(exc: BaseException) -> Iterator[BaseException]:
+    seen: set[int] = set()
+    stack: list[BaseException] = [exc]
+    while stack:
+        cur = stack.pop()
+        if id(cur) in seen:
+            continue
+        seen.add(id(cur))
+        yield cur
+        for attr in ("error", "__cause__", "__context__"):
+            nested = getattr(cur, attr, None)
+            if isinstance(nested, BaseException):
+                stack.append(nested)
+        sub_excs = getattr(cur, "exceptions", None)
+        if isinstance(sub_excs, (tuple, list)):
+            stack.extend(sub for sub in sub_excs if isinstance(sub, BaseException))
+
+
+def _is_quota_text(text: str) -> bool:
+    upper = text.upper()
     return "429" in upper or "RESOURCE_EXHAUSTED" in upper
+
+
+def _is_high_demand_text(text: str) -> bool:
+    upper = text.upper()
+    return "503" in upper and any(
+        token in upper for token in ("UNAVAILABLE", "HIGH DEMAND", "OVERLOADED")
+    )
+
+
+def _is_quota_error(exc: BaseException) -> bool:
+    for cur in _iter_exception_chain(exc):
+        if isinstance(cur, QuotaExhaustedError):
+            return True
+        code = getattr(cur, "code", None)
+        if code is None:
+            code = getattr(cur, "status_code", None)
+        if code in {429, "429"} or _is_quota_text(str(cur)):
+            return True
+    return False
+
+
+def _is_high_demand_error(exc: BaseException) -> bool:
+    for cur in _iter_exception_chain(exc):
+        if isinstance(cur, HighDemandError):
+            return True
+        code = getattr(cur, "code", None)
+        if code is None:
+            code = getattr(cur, "status_code", None)
+        if code in {503, "503"} or _is_high_demand_text(str(cur)):
+            return True
+    return False
+
+
+def _transient_pause_status(exc: BaseException) -> FactoryStatus | None:
+    if _is_quota_error(exc):
+        return FactoryStatus.PAUSED_QUOTA_429
+    if _is_high_demand_error(exc):
+        return FactoryStatus.PAUSED_HIGH_DEMAND_503
+    return None
 
 
 def _extract_text_from_content(content: genai_types.Content | None) -> str:
@@ -358,6 +414,14 @@ class FactoryOrchestratorAgent(BaseAgent):
             session_id=session.id,
             new_message=msg,
         ):
+            if event.error_code:
+                err_code = str(event.error_code).strip().upper()
+                err_msg = str(event.error_message or "")
+                combined = f"{err_code} {err_msg}"
+                if err_code in {"429", "RESOURCE_EXHAUSTED"} or _is_quota_text(combined):
+                    raise QuotaExhaustedError(f"{event.error_code}: {err_msg}".strip(": "))
+                if err_code in {"503", "UNAVAILABLE"} or _is_high_demand_text(combined):
+                    raise HighDemandError(f"{event.error_code}: {err_msg}".strip(": "))
             if event.is_final_response() and not event.error_code and event.author:
                 text = _extract_text_from_content(event.content)
                 if text:
@@ -424,17 +488,18 @@ class FactoryOrchestratorAgent(BaseAgent):
             "Read-only intake and implementation plan complete; awaiting Human Gate 1 approval.",
         )
 
-    def _pause_on_429(
+    def _pause_run(
         self,
         cid: str,
         state: dict[str, Any],
         runs_root: Path,
         resume_status: str,
         reason: str,
+        pause_status: FactoryStatus = FactoryStatus.PAUSED_QUOTA_429,
     ) -> None:
         state["checkpoint"]["resume_status"] = resume_status
         state["checkpoint"]["stop_reason"] = redact_secrets(reason)[:300]
-        state["status"] = FactoryStatus.PAUSED_QUOTA_429.value
+        state["status"] = pause_status.value
         save_state(cid, state, runs_root)
 
     async def _run_stage1_intake_and_plan(
@@ -464,11 +529,19 @@ class FactoryOrchestratorAgent(BaseAgent):
                 async for ev in self._run_isolated(ctx, intake, prompt, outputs):
                     yield ev
             except Exception as exc:
-                if _is_quota_error(exc):
-                    self._pause_on_429(
-                        cid, state, runs_root, FactoryStatus.INTAKE_PENDING.value, str(exc)
+                pause_status = _transient_pause_status(exc)
+                if pause_status is not None:
+                    self._pause_run(
+                        cid,
+                        state,
+                        runs_root,
+                        FactoryStatus.INTAKE_PENDING.value,
+                        str(exc),
+                        pause_status,
                     )
-                    yield _make_orchestrator_event(ctx, self.name, "PAUSED_QUOTA_429 at Intake.")
+                    yield _make_orchestrator_event(
+                        ctx, self.name, f"{pause_status.value} at Intake."
+                    )
                     return
                 raise
             intake_text = outputs.get("IntakeAgent", "").strip()
@@ -518,11 +591,19 @@ class FactoryOrchestratorAgent(BaseAgent):
             async for ev in self._run_isolated(ctx, planner, plan_prompt, plan_outputs):
                 yield ev
         except Exception as exc:
-            if _is_quota_error(exc):
-                self._pause_on_429(
-                    cid, state, runs_root, FactoryStatus.INTAKE_PENDING.value, str(exc)
+            pause_status = _transient_pause_status(exc)
+            if pause_status is not None:
+                self._pause_run(
+                    cid,
+                    state,
+                    runs_root,
+                    FactoryStatus.INTAKE_PENDING.value,
+                    str(exc),
+                    pause_status,
                 )
-                yield _make_orchestrator_event(ctx, self.name, "PAUSED_QUOTA_429 at Planner.")
+                yield _make_orchestrator_event(
+                    ctx, self.name, f"{pause_status.value} at Planner."
+                )
                 return
             raise
 
@@ -609,7 +690,7 @@ class FactoryOrchestratorAgent(BaseAgent):
             + "\n\n".join(parts)
         )
 
-    async def _execute_coder_and_analyst(
+    async def _execute_coder_pass(
         self,
         ctx: InvocationContext,
         cid: str,
@@ -643,6 +724,23 @@ class FactoryOrchestratorAgent(BaseAgent):
             else:
                 atomic_write_text(coder_path, coder_report_text + "\n")
 
+    async def _execute_test_analyst_pass(
+        self,
+        ctx: InvocationContext,
+        cid: str,
+        run_dir: Path,
+        repo_root: Path,
+        runs_root: Path,
+        *,
+        enforce_branch: bool,
+    ) -> AsyncGenerator[Event, None]:
+        with authorized_write_context(
+            cid,
+            enforce_gate=True,
+            enforce_branch=enforce_branch,
+            repo_root=repo_root,
+            runs_root=runs_root,
+        ):
             diff_payload = get_repo_diff("all")
             test_prompt = (
                 "Audit the diff and harden product tests under tests/product/.\n\n"
@@ -698,6 +796,14 @@ class FactoryOrchestratorAgent(BaseAgent):
             and state.get("verification") == "PASS"
             and state["checkpoint"].get("git_tree_sha") == current_git_tree_sha(repo_root)
         )
+        expected_coder_artifact = (
+            run_dir / ARTIFACT_FIX_REPORT if is_gate_fix_pass else run_dir / ARTIFACT_CODER_REPORT
+        )
+        coder_already_done = (
+            state["checkpoint"].get("last_completed_step") == "coder"
+            and state["checkpoint"].get("git_tree_sha") == current_git_tree_sha(repo_root)
+            and expected_coder_artifact.is_file()
+        )
 
         last_failure_txt = (
             _read_optional(run_dir / ARTIFACT_VERIFICATION_TXT)
@@ -706,27 +812,62 @@ class FactoryOrchestratorAgent(BaseAgent):
         )
 
         while not already_verified:
-            snapshot = snapshot_product_worktree(repo_root)
+            if not coder_already_done:
+                coder_snapshot = snapshot_product_worktree(repo_root)
+                try:
+                    async for ev in self._execute_coder_pass(
+                        ctx,
+                        cid,
+                        run_dir,
+                        repo_root,
+                        runs_root,
+                        is_gate_fix_pass=is_gate_fix_pass,
+                        enforce_branch=enforce_branch,
+                        last_failure_txt=last_failure_txt,
+                    ):
+                        yield ev
+                except Exception as exc:
+                    pause_status = _transient_pause_status(exc)
+                    if pause_status is not None:
+                        rollback_product_worktree(coder_snapshot, repo_root)
+                        self._pause_run(
+                            cid, state, runs_root, entry_status, str(exc), pause_status
+                        )
+                        yield _make_orchestrator_event(
+                            ctx,
+                            self.name,
+                            f"{pause_status.value} during Stage 2 (Coder); "
+                            "dirty worktree rolled back cleanly.",
+                        )
+                        return
+                    raise
+                state["checkpoint"]["last_completed_step"] = "coder"
+                state["checkpoint"]["git_tree_sha"] = current_git_tree_sha(repo_root)
+                save_state(cid, state, runs_root)
+
+            analyst_snapshot = snapshot_product_worktree(repo_root)
             try:
-                async for ev in self._execute_coder_and_analyst(
+                async for ev in self._execute_test_analyst_pass(
                     ctx,
                     cid,
                     run_dir,
                     repo_root,
                     runs_root,
-                    is_gate_fix_pass=is_gate_fix_pass,
                     enforce_branch=enforce_branch,
-                    last_failure_txt=last_failure_txt,
                 ):
                     yield ev
             except Exception as exc:
-                if _is_quota_error(exc):
-                    rollback_product_worktree(snapshot, repo_root)
-                    self._pause_on_429(cid, state, runs_root, entry_status, str(exc))
+                pause_status = _transient_pause_status(exc)
+                if pause_status is not None:
+                    rollback_product_worktree(analyst_snapshot, repo_root)
+                    self._pause_run(
+                        cid, state, runs_root, entry_status, str(exc), pause_status
+                    )
                     yield _make_orchestrator_event(
                         ctx,
                         self.name,
-                        "PAUSED_QUOTA_429 during Stage 2; dirty worktree rolled back cleanly.",
+                        f"{pause_status.value} during Stage 2 (TestAnalyst); "
+                        "Coder edits preserved and partial test edits rolled back cleanly.",
                     )
                     return
                 raise
@@ -750,6 +891,9 @@ class FactoryOrchestratorAgent(BaseAgent):
                 break
 
             state["verification"] = "FAIL"
+            state["checkpoint"]["last_completed_step"] = "verify_failed"
+            state["checkpoint"]["git_tree_sha"] = None
+            coder_already_done = False
             if state["iterations"] >= MAX_FIX_ITERATIONS:
                 state["status"] = FactoryStatus.HALTED_VERIFICATION_FAILED.value
                 state["checkpoint"]["stop_reason"] = (
@@ -854,11 +998,14 @@ class FactoryOrchestratorAgent(BaseAgent):
                         save_state(cid, state, runs_root)
                     yield ev
             except Exception as exc:
-                if _is_quota_error(exc):
+                pause_status = _transient_pause_status(exc)
+                if pause_status is not None:
                     state["checkpoint"]["completed_substeps"] = substeps
-                    self._pause_on_429(cid, state, runs_root, entry_status, str(exc))
+                    self._pause_run(
+                        cid, state, runs_root, entry_status, str(exc), pause_status
+                    )
                     yield _make_orchestrator_event(
-                        ctx, self.name, "PAUSED_QUOTA_429 during Stage 4 Review."
+                        ctx, self.name, f"{pause_status.value} during Stage 4 Review."
                     )
                     return
                 raise
@@ -948,11 +1095,19 @@ class FactoryOrchestratorAgent(BaseAgent):
                 async for ev in self._run_isolated(ctx, ev_agent, evid_prompt, outputs):
                     yield ev
         except Exception as exc:
-            if _is_quota_error(exc):
-                self._pause_on_429(
-                    cid, state, runs_root, FactoryStatus.EVIDENCE_PENDING.value, str(exc)
+            pause_status = _transient_pause_status(exc)
+            if pause_status is not None:
+                self._pause_run(
+                    cid,
+                    state,
+                    runs_root,
+                    FactoryStatus.EVIDENCE_PENDING.value,
+                    str(exc),
+                    pause_status,
                 )
-                yield _make_orchestrator_event(ctx, self.name, "PAUSED_QUOTA_429 at Evidence.")
+                yield _make_orchestrator_event(
+                    ctx, self.name, f"{pause_status.value} at Evidence."
+                )
                 return
             raise
 
@@ -1017,7 +1172,10 @@ class FactoryOrchestratorAgent(BaseAgent):
 
         with factory_execution_context(cid, repo_root=repo_root, runs_root=runs_root):
             state = load_state(cid, runs_root)
-            if state["status"] == FactoryStatus.PAUSED_QUOTA_429.value:
+            if state["status"] in {
+                FactoryStatus.PAUSED_QUOTA_429.value,
+                FactoryStatus.PAUSED_HIGH_DEMAND_503.value,
+            }:
                 resumed = (
                     state["checkpoint"].get("resume_status")
                     or FactoryStatus.INTAKE_PENDING.value

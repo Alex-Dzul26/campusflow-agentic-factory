@@ -1,0 +1,22 @@
+{
+  "change_id": "CR-001",
+  "gate": "plan",
+  "decision": "APPROVED",
+  "reason": "Plan covers the requirements",
+  "approved_sha256": "2164e589b690342368eac42002c67fdd8c076d8b5b88ba68f6b587a99279f76c",
+  "recorded_at": "2026-11-21T05:01:51.858898+00:00",
+  "recorded_by": "Josueh",
+  "resulting_status": "IMPLEMENTATION_PENDING",
+  "decision_history": [
+    {
+      "change_id": "CR-001",
+      "gate": "plan",
+      "decision": "APPROVED",
+      "reason": "Plan covers the requirements",
+      "approved_sha256": "2164e589b690342368eac42002c67fdd8c076d8b5b88ba68f6b587a99279f76c",
+      "recorded_at": "2026-11-21T05:01:51.858898+00:00",
+      "recorded_by": "Josueh",
+      "resulting_status": "IMPLEMENTATION_PENDING"
+    }
+  ]
+}
