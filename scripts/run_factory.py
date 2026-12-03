@@ -70,6 +70,10 @@ def _next_action_hint(cid: str, status: str) -> str:
             "Wait for Gemini Free Tier RPM/RPD window, then re-run: "
             f"uv run python scripts/run_factory.py {cid}"
         ),
+        FactoryStatus.PAUSED_HIGH_DEMAND_503.value: (
+            "Gemini API is temporarily overloaded (503 high demand); wait briefly and re-run: "
+            f"uv run python scripts/run_factory.py {cid}"
+        ),
         FactoryStatus.READY_FOR_HUMAN_MERGE.value: (
             "Release Manager may now open and merge the GitHub PR manually (never auto-merged)."
         ),
@@ -154,7 +158,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"\nFACTORY_STATUS ({cid}): {status}")
     print(f"NEXT_ACTION: {_next_action_hint(cid, status)}")
 
-    if status == FactoryStatus.PAUSED_QUOTA_429.value:
+    if status in {
+        FactoryStatus.PAUSED_QUOTA_429.value,
+        FactoryStatus.PAUSED_HIGH_DEMAND_503.value,
+    }:
         return 75
     if status in {
         FactoryStatus.HALTED_VERIFICATION_FAILED.value,
