@@ -1,0 +1,31 @@
+{
+  "change_id": "CR-001",
+  "generated_at": "2026-12-03T23:16:39.642257+00:00",
+  "recommendation": "READY_FOR_RELEASE_REVIEW",
+  "git_tree_sha": "efb453a76618af465a190a3a9a81343efb9bff05ee488b8ba608a03f8463fc94",
+  "verification": "PASS",
+  "review": "PASS",
+  "security": "PASS",
+  "iterations": 0,
+  "human_gates": {
+    "requirements": "PENDING",
+    "plan": "APPROVED",
+    "review": "APPROVED",
+    "release": "PENDING"
+  },
+  "gate_bindings": {
+    "plan": {
+      "decision": "APPROVED",
+      "approved_sha256": "2164e589b690342368eac42002c67fdd8c076d8b5b88ba68f6b587a99279f76c",
+      "recorded_at": "2026-11-21T05:01:51.858898+00:00",
+      "recorded_by": "Josueh"
+    },
+    "review": {
+      "decision": "APPROVED",
+      "approved_sha256": "efb453a76618af465a190a3a9a81343efb9bff05ee488b8ba608a03f8463fc94",
+      "recorded_at": "2026-12-03T23:15:15.312583+00:00",
+      "recorded_by": "Alex (HR)"
+    }
+  },
+  "remaining_risks": []
+}

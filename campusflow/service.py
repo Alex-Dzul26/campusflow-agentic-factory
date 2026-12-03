@@ -1,5 +1,5 @@
+from .domain import Event, Registration
 from .errors import (
-    CapacityReachedError,
     EventNotFoundError,
     InvalidEventError,
     RegistrationNotFoundError,
@@ -11,7 +11,7 @@ class CampusFlowService:
     def __init__(self, repository: SQLiteCampusFlowRepository) -> None:
         self.repository = repository
 
-    def create_event(self, title: str, capacity: int, owner_id: str):
+    def create_event(self, title: str, capacity: int, owner_id: str) -> Event:
         if not title.strip():
             raise InvalidEventError("title is required")
         if capacity <= 0:
@@ -20,22 +20,31 @@ class CampusFlowService:
             raise InvalidEventError("owner_id is required")
         return self.repository.create_event(title.strip(), capacity, owner_id.strip())
 
-    def list_events(self):
+    def list_events(self) -> list[Event]:
         return self.repository.list_events()
 
-    def register(self, event_id: int, user_id: str):
+    def register(self, event_id: int, user_id: str) -> Registration:
         event = self.repository.get_event(event_id)
         if event is None:
             raise EventNotFoundError(f"event {event_id} not found")
-        if self.repository.count_registrations(event_id) >= event.capacity:
-            raise CapacityReachedError(f"event {event_id} is full")
+        active_count = self.repository.count_active_registrations(event_id)
+        status = "ACTIVE" if active_count < event.capacity else "WAITLISTED"
         # Deliberate gap for CR-003: no duplicate check yet.
-        return self.repository.add_registration(event_id, user_id)
+        return self.repository.add_registration(event_id, user_id, status=status)
 
     def cancel(self, event_id: int, user_id: str) -> None:
         if self.repository.get_event(event_id) is None:
             raise EventNotFoundError(f"event {event_id} not found")
-        if not self.repository.remove_registration(event_id, user_id):
+        registration = self.repository.get_registration(event_id, user_id)
+        if registration is None:
             raise RegistrationNotFoundError(
                 f"user {user_id!r} is not registered for event {event_id}"
             )
+        with self.repository.connection:
+            self.repository.remove_registration(event_id, user_id, commit=False)
+            if registration.status == "ACTIVE":
+                candidate = self.repository.get_first_waitlisted(event_id)
+                if candidate is not None:
+                    self.repository.promote_registration(
+                        event_id, candidate.user_id, commit=False
+                    )
