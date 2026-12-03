@@ -690,7 +690,7 @@ class FactoryOrchestratorAgent(BaseAgent):
             + "\n\n".join(parts)
         )
 
-    async def _execute_coder_and_analyst(
+    async def _execute_coder_pass(
         self,
         ctx: InvocationContext,
         cid: str,
@@ -724,6 +724,23 @@ class FactoryOrchestratorAgent(BaseAgent):
             else:
                 atomic_write_text(coder_path, coder_report_text + "\n")
 
+    async def _execute_test_analyst_pass(
+        self,
+        ctx: InvocationContext,
+        cid: str,
+        run_dir: Path,
+        repo_root: Path,
+        runs_root: Path,
+        *,
+        enforce_branch: bool,
+    ) -> AsyncGenerator[Event, None]:
+        with authorized_write_context(
+            cid,
+            enforce_gate=True,
+            enforce_branch=enforce_branch,
+            repo_root=repo_root,
+            runs_root=runs_root,
+        ):
             diff_payload = get_repo_diff("all")
             test_prompt = (
                 "Audit the diff and harden product tests under tests/product/.\n\n"
@@ -779,6 +796,14 @@ class FactoryOrchestratorAgent(BaseAgent):
             and state.get("verification") == "PASS"
             and state["checkpoint"].get("git_tree_sha") == current_git_tree_sha(repo_root)
         )
+        expected_coder_artifact = (
+            run_dir / ARTIFACT_FIX_REPORT if is_gate_fix_pass else run_dir / ARTIFACT_CODER_REPORT
+        )
+        coder_already_done = (
+            state["checkpoint"].get("last_completed_step") == "coder"
+            and state["checkpoint"].get("git_tree_sha") == current_git_tree_sha(repo_root)
+            and expected_coder_artifact.is_file()
+        )
 
         last_failure_txt = (
             _read_optional(run_dir / ARTIFACT_VERIFICATION_TXT)
@@ -787,31 +812,62 @@ class FactoryOrchestratorAgent(BaseAgent):
         )
 
         while not already_verified:
-            snapshot = snapshot_product_worktree(repo_root)
+            if not coder_already_done:
+                coder_snapshot = snapshot_product_worktree(repo_root)
+                try:
+                    async for ev in self._execute_coder_pass(
+                        ctx,
+                        cid,
+                        run_dir,
+                        repo_root,
+                        runs_root,
+                        is_gate_fix_pass=is_gate_fix_pass,
+                        enforce_branch=enforce_branch,
+                        last_failure_txt=last_failure_txt,
+                    ):
+                        yield ev
+                except Exception as exc:
+                    pause_status = _transient_pause_status(exc)
+                    if pause_status is not None:
+                        rollback_product_worktree(coder_snapshot, repo_root)
+                        self._pause_run(
+                            cid, state, runs_root, entry_status, str(exc), pause_status
+                        )
+                        yield _make_orchestrator_event(
+                            ctx,
+                            self.name,
+                            f"{pause_status.value} during Stage 2 (Coder); "
+                            "dirty worktree rolled back cleanly.",
+                        )
+                        return
+                    raise
+                state["checkpoint"]["last_completed_step"] = "coder"
+                state["checkpoint"]["git_tree_sha"] = current_git_tree_sha(repo_root)
+                save_state(cid, state, runs_root)
+
+            analyst_snapshot = snapshot_product_worktree(repo_root)
             try:
-                async for ev in self._execute_coder_and_analyst(
+                async for ev in self._execute_test_analyst_pass(
                     ctx,
                     cid,
                     run_dir,
                     repo_root,
                     runs_root,
-                    is_gate_fix_pass=is_gate_fix_pass,
                     enforce_branch=enforce_branch,
-                    last_failure_txt=last_failure_txt,
                 ):
                     yield ev
             except Exception as exc:
                 pause_status = _transient_pause_status(exc)
                 if pause_status is not None:
-                    rollback_product_worktree(snapshot, repo_root)
+                    rollback_product_worktree(analyst_snapshot, repo_root)
                     self._pause_run(
                         cid, state, runs_root, entry_status, str(exc), pause_status
                     )
                     yield _make_orchestrator_event(
                         ctx,
                         self.name,
-                        f"{pause_status.value} during Stage 2; "
-                        "dirty worktree rolled back cleanly.",
+                        f"{pause_status.value} during Stage 2 (TestAnalyst); "
+                        "Coder edits preserved and partial test edits rolled back cleanly.",
                     )
                     return
                 raise
@@ -835,6 +891,9 @@ class FactoryOrchestratorAgent(BaseAgent):
                 break
 
             state["verification"] = "FAIL"
+            state["checkpoint"]["last_completed_step"] = "verify_failed"
+            state["checkpoint"]["git_tree_sha"] = None
+            coder_already_done = False
             if state["iterations"] >= MAX_FIX_ITERATIONS:
                 state["status"] = FactoryStatus.HALTED_VERIFICATION_FAILED.value
                 state["checkpoint"]["stop_reason"] = (

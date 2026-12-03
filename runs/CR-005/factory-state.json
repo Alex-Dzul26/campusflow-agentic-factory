@@ -1,0 +1,25 @@
+{
+  "change_id": "CR-005",
+  "created_at": "2026-12-03T21:06:39.325044+00:00",
+  "updated_at": "2026-12-03T22:09:01.184744+00:00",
+  "status": "HUMAN_CLARIFICATION_REQUIRED",
+  "human_gates": {
+    "requirements": "PENDING",
+    "plan": "PENDING",
+    "review": "PENDING",
+    "release": "PENDING"
+  },
+  "gate_bindings": {},
+  "clarification_ref": null,
+  "checkpoint": {
+    "last_completed_step": "intake",
+    "completed_substeps": [],
+    "stop_reason": "Undefined 'priority user' criteria; Undefined 'popular event' threshold; Undefined priority mechanism (waitlist jump vs. reserved spots); Missing tie-breaking/ranking rules",
+    "git_tree_sha": null,
+    "resume_status": "INTAKE_PENDING"
+  },
+  "verification": "NOT_RUN",
+  "review": "NOT_RUN",
+  "security": "NOT_RUN",
+  "iterations": 0
+}
