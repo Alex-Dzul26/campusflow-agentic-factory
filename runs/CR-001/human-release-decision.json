@@ -1,0 +1,22 @@
+{
+  "change_id": "CR-001",
+  "gate": "release",
+  "decision": "APPROVED",
+  "reason": "Traceability, verification SHA, and reviews verified; ready for manual PR merge",
+  "approved_sha256": "345b3798e1a90fb7b21dfa32de3c51be06deb499338ac95626834dd5e8d433f4",
+  "recorded_at": "2026-12-03T23:18:29.715418+00:00",
+  "recorded_by": "Alex (RM)",
+  "resulting_status": "READY_FOR_HUMAN_MERGE",
+  "decision_history": [
+    {
+      "change_id": "CR-001",
+      "gate": "release",
+      "decision": "APPROVED",
+      "reason": "Traceability, verification SHA, and reviews verified; ready for manual PR merge",
+      "approved_sha256": "345b3798e1a90fb7b21dfa32de3c51be06deb499338ac95626834dd5e8d433f4",
+      "recorded_at": "2026-12-03T23:18:29.715418+00:00",
+      "recorded_by": "Alex (RM)",
+      "resulting_status": "READY_FOR_HUMAN_MERGE"
+    }
+  ]
+}

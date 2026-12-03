@@ -1,0 +1,62 @@
+{
+  "ok": true,
+  "recorded_at": "2026-12-03T23:00:31.271812+00:00",
+  "git_tree_sha": "efb453a76618af465a190a3a9a81343efb9bff05ee488b8ba608a03f8463fc94",
+  "verification": {
+    "ok": true,
+    "results": [
+      {
+        "command": "/Users/josueh/Desktop/AI-assisted-SE/proyecto/campusflow-agentic-factory/.venv/bin/python3 -m pytest -q",
+        "returncode": 0,
+        "ok": true,
+        "stdout": "...............x......................                                   [100%]\n=============================== warnings summary ===============================\nfactory_app/workflows.py:1222\n  /Users/josueh/Desktop/AI-assisted-SE/proyecto/campusflow-agentic-factory/factory_app/workflows.py:1222: DeprecationWarning: ParallelAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.\n    independent_review_pipeline = ParallelAgent(\n\nfactory_app/workflows.py:1236\n  /Users/josueh/Desktop/AI-assisted-SE/proyecto/campusflow-agentic-factory/factory_app/workflows.py:1236: DeprecationWarning: ParallelAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.\n    ParallelAgent(\n\ntests/factory/test_factory_end_to_end.py::test_end_to_end_lifecycle_must_fix_guard_artifact_preservation_and_429_recovery\ntests/factory/test_factory_end_to_end.py::test_end_to_end_lifecycle_must_fix_guard_artifact_preservation_and_429_recovery\n  /Users/josueh/Desktop/AI-assisted-SE/proyecto/campusflow-agentic-factory/factory_app/workflows.py:972: DeprecationWarning: ParallelAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.\n    stage_agent = ParallelAgent(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n37 passed, 1 xfailed, 4 warnings in 4.80s\n",
+        "stderr": ""
+      },
+      {
+        "command": "/Users/josueh/Desktop/AI-assisted-SE/proyecto/campusflow-agentic-factory/.venv/bin/python3 -m ruff check campusflow tests factory_app scripts",
+        "returncode": 0,
+        "ok": true,
+        "stdout": "All checks passed!\n",
+        "stderr": ""
+      }
+    ],
+    "test_integrity": {
+      "ok": true,
+      "product_test_count": 26,
+      "errors": []
+    }
+  },
+  "security_scan": {
+    "ok": true,
+    "ruff_security": {
+      "command": "/Users/josueh/Desktop/AI-assisted-SE/proyecto/campusflow-agentic-factory/.venv/bin/python3 -m ruff check --select S campusflow tests factory_app scripts",
+      "returncode": 0,
+      "ok": true,
+      "stdout": "All checks passed!\n",
+      "stderr": ""
+    },
+    "pip_audit": {
+      "ok": true,
+      "returncode": 0,
+      "status": "PASS",
+      "vulnerability_count": 0,
+      "stderr": "No known vulnerabilities found\n"
+    },
+    "scan_secrets": {
+      "ok": true,
+      "files_scanned": 88,
+      "findings": []
+    },
+    "semgrep": {
+      "status": "PASS",
+      "ok": true,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "test_integrity": {
+    "ok": true,
+    "product_test_count": 26,
+    "errors": []
+  }
+}

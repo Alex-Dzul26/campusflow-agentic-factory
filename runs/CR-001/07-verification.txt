@@ -1,0 +1,26 @@
+VERIFICATION_OVERALL: PASS
+GIT_TREE_SHA: efb453a76618af465a190a3a9a81343efb9bff05ee488b8ba608a03f8463fc94
+$ /Users/josueh/Desktop/AI-assisted-SE/proyecto/campusflow-agentic-factory/.venv/bin/python3 -m pytest -q -> PASS (rc=0)
+...............x......................                                   [100%]
+=============================== warnings summary ===============================
+factory_app/workflows.py:1222
+  /Users/josueh/Desktop/AI-assisted-SE/proyecto/campusflow-agentic-factory/factory_app/workflows.py:1222: DeprecationWarning: ParallelAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    independent_review_pipeline = ParallelAgent(
+
+factory_app/workflows.py:1236
+  /Users/josueh/Desktop/AI-assisted-SE/proyecto/campusflow-agentic-factory/factory_app/workflows.py:1236: DeprecationWarning: ParallelAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    ParallelAgent(
+
+tests/factory/test_factory_end_to_end.py::test_end_to_end_lifecycle_must_fix_guard_artifact_preservation_and_429_recovery
+tests/factory/test_factory_end_to_end.py::test_end_to_end_lifecycle_must_fix_guard_artifact_preservation_and_429_recovery
+  /Users/josueh/Desktop/AI-assisted-SE/proyecto/campusflow-agentic-factory/factory_app/workflows.py:972: DeprecationWarning: ParallelAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    stage_agent = ParallelAgent(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+37 passed, 1 xfailed, 4 warnings in 4.80s
+
+$ /Users/josueh/Desktop/AI-assisted-SE/proyecto/campusflow-agentic-factory/.venv/bin/python3 -m ruff check campusflow tests factory_app scripts -> PASS (rc=0)
+All checks passed!
+
+SECURITY_SCAN: PASS (semgrep=PASS, pip_audit_vulns=0, secrets_ok=True)
+TEST_INTEGRITY: PASS (product_tests=26)

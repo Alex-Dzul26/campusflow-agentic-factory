@@ -27,7 +27,7 @@ from .tools import (
     write_test_file,
 )
 
-GEMINI_MODEL = os.environ.get("FACTORY_GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_MODEL = os.environ.get("FACTORY_GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 DEFAULT_RETRY_OPTIONS = genai_types.HttpRetryOptions(
     attempts=5,

@@ -1,0 +1,22 @@
+{
+  "change_id": "CR-001",
+  "gate": "review",
+  "decision": "APPROVED",
+  "reason": "Verification PASS and independent review/security verified",
+  "approved_sha256": "efb453a76618af465a190a3a9a81343efb9bff05ee488b8ba608a03f8463fc94",
+  "recorded_at": "2026-12-03T23:15:15.312583+00:00",
+  "recorded_by": "Alex (HR)",
+  "resulting_status": "EVIDENCE_PENDING",
+  "decision_history": [
+    {
+      "change_id": "CR-001",
+      "gate": "review",
+      "decision": "APPROVED",
+      "reason": "Verification PASS and independent review/security verified",
+      "approved_sha256": "efb453a76618af465a190a3a9a81343efb9bff05ee488b8ba608a03f8463fc94",
+      "recorded_at": "2026-12-03T23:15:15.312583+00:00",
+      "recorded_by": "Alex (HR)",
+      "resulting_status": "EVIDENCE_PENDING"
+    }
+  ]
+}
