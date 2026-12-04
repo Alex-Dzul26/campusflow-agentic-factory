@@ -51,6 +51,16 @@ def test_api_cancel_promotes_waitlisted_and_handles_missing(api_module):
     assert exc_info.value.status_code == 404
 
 
+def test_api_duplicate_registration_returns_400(api_module):
+    event = api_module.create_event(
+        api_module.EventCreate(title="API Dup", capacity=2, owner_id="owner-1")
+    )
+    api_module.register(event.id, api_module.RegistrationCreate(user_id="u1"))
+    with pytest.raises(HTTPException) as exc_info:
+        api_module.register(event.id, api_module.RegistrationCreate(user_id="u1"))
+    assert exc_info.value.status_code == 400
+
+
 def test_api_unknown_event_returns_404(api_module):
     with pytest.raises(HTTPException) as reg_exc:
         api_module.register(999, api_module.RegistrationCreate(user_id="u1"))

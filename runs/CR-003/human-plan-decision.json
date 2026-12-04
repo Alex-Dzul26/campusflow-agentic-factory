@@ -1,0 +1,22 @@
+{
+  "change_id": "CR-003",
+  "gate": "plan",
+  "decision": "APPROVED",
+  "reason": "Plan architecture matches the requirements",
+  "approved_sha256": "d4688f2284a5ffaf15d1aef1dc8f46cf445c1d9168cb8130541b60337c9be18c",
+  "recorded_at": "2026-12-03T23:46:16.753498+00:00",
+  "recorded_by": "Josueh (TL)",
+  "resulting_status": "IMPLEMENTATION_PENDING",
+  "decision_history": [
+    {
+      "change_id": "CR-003",
+      "gate": "plan",
+      "decision": "APPROVED",
+      "reason": "Plan architecture matches the requirements",
+      "approved_sha256": "d4688f2284a5ffaf15d1aef1dc8f46cf445c1d9168cb8130541b60337c9be18c",
+      "recorded_at": "2026-12-03T23:46:16.753498+00:00",
+      "recorded_by": "Josueh (TL)",
+      "resulting_status": "IMPLEMENTATION_PENDING"
+    }
+  ]
+}

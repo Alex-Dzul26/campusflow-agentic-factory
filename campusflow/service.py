@@ -3,6 +3,7 @@ from .errors import (
     EventNotFoundError,
     InvalidEventError,
     RegistrationNotFoundError,
+    DuplicateRegistrationError,
 )
 from .repository import SQLiteCampusFlowRepository
 
@@ -27,9 +28,12 @@ class CampusFlowService:
         event = self.repository.get_event(event_id)
         if event is None:
             raise EventNotFoundError(f"event {event_id} not found")
+        if self.repository.has_registration(event_id, user_id):
+            raise DuplicateRegistrationError(
+                f"user {user_id!r} is already registered for event {event_id}"
+            )
         active_count = self.repository.count_active_registrations(event_id)
         status = "ACTIVE" if active_count < event.capacity else "WAITLISTED"
-        # Deliberate gap for CR-003: no duplicate check yet.
         return self.repository.add_registration(event_id, user_id, status=status)
 
     def cancel(self, event_id: int, user_id: str) -> None:

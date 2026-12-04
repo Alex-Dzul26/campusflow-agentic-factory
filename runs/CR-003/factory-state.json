@@ -1,0 +1,32 @@
+{
+  "change_id": "CR-003",
+  "created_at": "2026-12-03T23:34:02.441085+00:00",
+  "updated_at": "2026-12-03T23:48:11.574452+00:00",
+  "status": "IMPLEMENTATION_PENDING",
+  "human_gates": {
+    "requirements": "PENDING",
+    "plan": "APPROVED",
+    "review": "PENDING",
+    "release": "PENDING"
+  },
+  "gate_bindings": {
+    "plan": {
+      "decision": "APPROVED",
+      "approved_sha256": "d4688f2284a5ffaf15d1aef1dc8f46cf445c1d9168cb8130541b60337c9be18c",
+      "recorded_at": "2026-12-03T23:46:16.753498+00:00",
+      "recorded_by": "Josueh (TL)"
+    }
+  },
+  "clarification_ref": null,
+  "checkpoint": {
+    "last_completed_step": "coder",
+    "completed_substeps": [],
+    "stop_reason": null,
+    "git_tree_sha": "53cb7163801e674d35ed6c819b965d0490efd62d366918b1d108eb30850ec06d",
+    "resume_status": "INTAKE_PENDING"
+  },
+  "verification": "NOT_RUN",
+  "review": "NOT_RUN",
+  "security": "NOT_RUN",
+  "iterations": 0
+}
